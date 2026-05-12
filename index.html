@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generador de Firma — Altecbol</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #f0f4f8;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px;
+  }
+
+  .header {
+    width: 100%;
+    max-width: 920px;
+    margin-bottom: 28px;
+    text-align: center;
+  }
+  .header img { height: 38px; margin-bottom: 10px; }
+  .header h1 { font-size: 22px; color: #014FAE; font-weight: 700; letter-spacing: 0.3px; }
+  .header p  { font-size: 13px; color: #7a8898; margin-top: 4px; }
+
+  .topbar {
+    width: 100%; max-width: 920px; height: 4px;
+    display: flex; margin-bottom: 28px;
+    border-radius: 2px; overflow: hidden;
+  }
+  .topbar span:nth-child(1) { background:#014FAE; flex:58; }
+  .topbar span:nth-child(2) { background:#2E86C1; flex:25; }
+  .topbar span:nth-child(3) { background:#00D1D0; flex:17; }
+
+  .layout {
+    display: flex; gap: 24px;
+    width: 100%; max-width: 920px;
+    align-items: flex-start;
+  }
+
+  .card {
+    background: #fff; border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(1,79,174,0.08);
+    padding: 26px 22px; flex: 1; min-width: 260px;
+  }
+  .card h2 {
+    font-size: 12px; font-weight: 700; color: #014FAE;
+    text-transform: uppercase; letter-spacing: 1.5px;
+    margin-bottom: 18px; padding-bottom: 10px;
+    border-bottom: 2px solid #00D1D0;
+  }
+
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block; font-size: 11px; font-weight: 700;
+    color: #5a6a7a; text-transform: uppercase;
+    letter-spacing: 0.8px; margin-bottom: 4px;
+  }
+  .field input {
+    width: 100%; padding: 8px 11px;
+    border: 1.5px solid #d8e2ec; border-radius: 6px;
+    font-size: 13px; color: #1a2a3a; outline: none;
+    transition: border-color 0.2s; font-family: Arial, sans-serif;
+  }
+  .field input:focus { border-color: #014FAE; }
+  .field .hint { font-size: 10px; color: #a0aab4; margin-top: 3px; }
+
+  .ing-toggle {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 14px; padding: 9px 11px;
+    background: #f0f6ff; border-radius: 6px;
+    border: 1.5px solid #c8daf5;
+  }
+  .ing-toggle input[type=checkbox] { accent-color:#014FAE; width:15px; height:15px; cursor:pointer; }
+  .ing-toggle label { font-size: 12px; color: #014FAE; font-weight: 600; cursor: pointer; }
+
+  .btn-gen {
+    width: 100%; padding: 11px;
+    background: #014FAE; color: #fff;
+    border: none; border-radius: 8px;
+    font-size: 13px; font-weight: 700;
+    letter-spacing: 0.5px; cursor: pointer;
+    margin-top: 6px; transition: background 0.2s;
+  }
+  .btn-gen:hover { background: #013d8a; }
+
+  .right-col { flex: 1.5; min-width: 0; }
+
+  .preview-box, .output-box {
+    background: #fff; border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(1,79,174,0.08);
+    padding: 22px;
+  }
+  .preview-box { margin-bottom: 20px; }
+
+  .preview-box h2, .output-box h2 {
+    font-size: 12px; font-weight: 700; color: #014FAE;
+    text-transform: uppercase; letter-spacing: 1.5px;
+    margin-bottom: 14px; padding-bottom: 10px;
+    border-bottom: 2px solid #00D1D0;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  /* VISTA PREVIA SELECCIONABLE — div en lugar de iframe */
+  #preview-area {
+    background: #fff;
+    border: 1px solid #e8edf3;
+    border-radius: 6px;
+    padding: 10px;
+    overflow: auto;
+    user-select: text;
+    -webkit-user-select: text;
+    cursor: text;
+  }
+  .copy-hint {
+    font-size: 10px; color: #a0aab4; margin-top: 8px;
+    display: flex; align-items: center; gap: 5px;
+  }
+
+  #html-output {
+    width: 100%; height: 170px;
+    padding: 10px 11px;
+    border: 1.5px solid #d8e2ec; border-radius: 6px;
+    font-size: 10.5px; font-family: 'Courier New', monospace;
+    color: #1a2a3a; resize: vertical; outline: none; line-height: 1.5;
+  }
+
+  .btns-row { display: flex; gap: 10px; margin-top: 10px; }
+
+  .btn-copy {
+    flex: 1; padding: 10px;
+    background: #00D1D0; color: #fff;
+    border: none; border-radius: 8px;
+    font-size: 12px; font-weight: 700;
+    letter-spacing: 0.4px; cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-copy:hover { background: #00b0af; }
+  .btn-copy.copied { background: #2e7d32; }
+
+  .btn-copy-preview {
+    flex: 1; padding: 10px;
+    background: #014FAE; color: #fff;
+    border: none; border-radius: 8px;
+    font-size: 12px; font-weight: 700;
+    letter-spacing: 0.4px; cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-copy-preview:hover { background: #013d8a; }
+  .btn-copy-preview.copied { background: #2e7d32; }
+
+  .step-label {
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #014FAE; color: #fff;
+    font-size: 10px; font-weight: 700;
+    width: 20px; height: 20px; border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 700px) {
+    .layout { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <img src="https://res.cloudinary.com/dw8uncooz/image/upload/v1778211998/6_ptgysn.png" alt="Altecbol">
+  <h1>Generador de Firma Corporativa</h1>
+  <p>Completa los datos, copia la vista previa y pégala directamente en tu cliente de correo.</p>
+</div>
+
+<div class="topbar"><span></span><span></span><span></span></div>
+
+<div class="layout">
+
+  <!-- FORMULARIO -->
+  <div class="card">
+    <h2><span class="step-label">1</span>&nbsp; Tus datos</h2>
+
+    <div class="ing-toggle">
+      <input type="checkbox" id="chk-ing" checked onchange="generar()">
+      <label for="chk-ing">Incluir prefijo "Ing." en el nombre</label>
+    </div>
+
+    <div class="field">
+      <label>Nombre completo</label>
+      <input type="text" id="f-nombre" value="Moises Martinez Vega" oninput="generar()">
+    </div>
+
+    <div class="field">
+      <label>Cargo</label>
+      <input type="text" id="f-cargo" value="CEO — Gerente General" oninput="generar()">
+    </div>
+
+    <div class="field">
+      <label>Correo electrónico</label>
+      <input type="email" id="f-email" value="mmartinez@altecbol.com.bo" oninput="generar()">
+    </div>
+
+    <div class="field">
+      <label>Teléfono / WhatsApp</label>
+      <input type="text" id="f-tel" value="+591 67880004" oninput="generar()">
+      <div class="hint">Ej: +591 67880004</div>
+    </div>
+
+    <button class="btn-gen" onclick="generar()">⟳ Actualizar firma</button>
+  </div>
+
+  <!-- PREVIEW + OUTPUT -->
+  <div class="right-col">
+
+    <div class="preview-box">
+      <h2><span class="step-label">2</span>&nbsp; Vista previa — selecciona y copia aquí</h2>
+      <div id="preview-area"></div>
+      <div class="copy-hint">
+        💡 Selecciona todo el contenido de la firma de arriba (Ctrl+A dentro del recuadro) y cópialo para pegarlo en Gmail, Outlook, etc.
+      </div>
+      <div class="btns-row" style="margin-top:12px;">
+        <button class="btn-copy-preview" id="btn-copy-preview" onclick="copiarPreview()">📌 Copiar firma (para correo)</button>
+      </div>
+    </div>
+
+    <div class="output-box">
+      <h2><span class="step-label">3</span>&nbsp; HTML para desarrolladores</h2>
+      <textarea id="html-output" readonly></textarea>
+      <div class="btns-row">
+        <button class="btn-copy" id="btn-copy-html" onclick="copiarHTML()">📋 Copiar HTML</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+function buildFirma(nombre, cargo, email, tel, waNum) {
+  return `<!--[if !mso]><!-->
+<style>
+  .logo-light { display:block !important; }
+  .logo-dark  { display:none  !important; }
+  .wm-light   { display:block !important; }
+  .wm-dark    { display:none  !important; }
+  @media (prefers-color-scheme: dark) {
+    .ft { color:#ffffff !important; }
+    .fs { color:#bdbdbd !important; }
+    .fn { color:#f0f4ff !important; }
+    .logo-light { display:none  !important; }
+    .logo-dark  { display:block !important; }
+    .wm-light   { display:none  !important; }
+    .wm-dark    { display:block !important; }
+  }
+</style>
+<!--<![endif]-->
+<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,Helvetica,sans-serif;width:520px;max-width:520px;background:#ffffff;">
+  <tr><td style="padding-bottom:4px;">
+    <table cellpadding="0" cellspacing="0" border="0" width="100%"><tr>
+      <td width="58%" height="3" bgcolor="#014FAE" style="font-size:0;line-height:0;">&nbsp;</td>
+      <td width="25%" height="3" bgcolor="#2E86C1" style="font-size:0;line-height:0;">&nbsp;</td>
+      <td width="17%" height="3" bgcolor="#00D1D0" style="font-size:0;line-height:0;">&nbsp;</td>
+    </tr></table>
+  </td></tr>
+  <tr><td style="padding:6px 0;">
+    <table cellpadding="0" cellspacing="0" border="0" width="520"><tr>
+      <td width="180" style="vertical-align:middle;padding-right:10px;text-align:center;">
+        <img src="FOTO_DE_PERFIL" width="60" height="60" alt="Perfil"
+             style="display:block;border-radius:50%;border:2px solid #014FAE;margin:0 auto 8px auto;">
+       
+      </td>
+      <td width="24" style="vertical-align:middle;padding-right:10px;">
+        <table cellpadding="0" cellspacing="0" border="0" align="center"><tr>
+          <td valign="middle">
+            <table cellpadding="0" cellspacing="0" border="0">
+              <tr><td align="center" style="padding-bottom:1px;">
+                <div style="width:5px;height:5px;border-radius:50%;background:#014FAE;font-size:0;line-height:0;"></div>
+              </td></tr>
+              <tr><td width="1" height="70" bgcolor="#014FAE" style="font-size:0;line-height:0;">&nbsp;</td></tr>
+              <tr><td align="center" style="padding-top:1px;">
+                <div style="width:5px;height:5px;border-radius:50%;background:#2E86C1;font-size:0;line-height:0;"></div>
+              </td></tr>
+            </table>
+          </td>
+          <td width="4"></td>
+          <td valign="middle">
+            <table cellpadding="0" cellspacing="0" border="0">
+              <tr><td align="center" style="padding-bottom:1px;">
+                <div style="width:4px;height:4px;border-radius:50%;background:#2E86C1;font-size:0;line-height:0;"></div>
+              </td></tr>
+              <tr><td width="1" height="46" bgcolor="#00D1D0" style="font-size:0;line-height:0;">&nbsp;</td></tr>
+              <tr><td align="center" style="padding-top:1px;">
+                <div style="width:4px;height:4px;border-radius:50%;background:#00D1D0;font-size:0;line-height:0;"></div>
+              </td></tr>
+            </table>
+          </td>
+        </tr></table>
+      </td>
+      <td style="vertical-align:middle;">
+        <table cellpadding="0" cellspacing="0" border="0" width="100%"><tr>
+          <td style="vertical-align:middle;">
+            <p style="margin:0;font-size:13px;line-height:16px;padding-bottom:4px;font-weight:bold;color:#111111;letter-spacing:0.2px;" class="ft fn">${nombre}</p>
+            
+            <table cellpadding="0" cellspacing="0" border="0" style="margin-bottom:7px;">
+              <tr><td style="background:#014FAE;border-radius:3px;padding:3px 10px;">
+                <p style="margin:0;font-size:7px;color:#ffffff;text-transform:uppercase;letter-spacing:1.8px;font-weight:700;">${cargo}</p>
+              </td></tr>
+            </table>
+            <table cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td width="16" style="padding:2px 6px 2px 0;vertical-align:middle;">
+                  <img src="https://res.cloudinary.com/dw8uncooz/image/upload/v1778205518/1_ncdndq.png" width="12" height="12" style="display:block;border:0;">
+                </td>
+                <td style="padding:2px 0;font-size:10px;line-height:12px;">
+                  <a href="mailto:${email}" style="color:#014FAE;text-decoration:none;font-weight:600;" class="ft">${email}</a>
+                </td>
+              </tr>
+              <tr>
+                <td width="16" style="padding:2px 6px 2px 0;vertical-align:middle;">
+                  <img src="https://res.cloudinary.com/dw8uncooz/image/upload/v1778205518/2_prbhhg.png" width="12" height="12" style="display:block;border:0;">
+                </td>
+                <td style="padding:2px 0;font-size:10px;line-height:12px;">
+                  <a href="https://wa.me/${waNum}" style="color:#014FAE;text-decoration:none;font-weight:600;" class="ft">${tel}</a>
+                </td>
+              </tr>
+              <tr>
+                <td width="16" style="padding:2px 6px 2px 0;vertical-align:middle;">
+                  <img src="https://res.cloudinary.com/dw8uncooz/image/upload/v1778205518/3_fka78j.png" width="12" height="12" style="display:block;border:0;">
+                </td>
+                <td style="padding:2px 0;font-size:10px;line-height:12px;">
+                  <a href="https://altecbol.com.bo" style="color:#014FAE;text-decoration:none;font-weight:600;" class="ft">www.altecbol.com.bo</a>
+                </td>
+              </tr>
+            </table>
+          </td>
+          <td width="54" style="vertical-align:top;text-align:right;padding-left:4px;">
+            <table cellpadding="0" cellspacing="3" border="0" align="right" style="margin-bottom:6px;">
+              <tr>
+                <td style="width:6px;height:6px;background:#014FAE;border-radius:50%;"></td>
+                <td style="width:6px;height:6px;background:#2E86C1;border-radius:50%;"></td>
+              </tr>
+              <tr>
+                <td style="width:6px;height:6px;background:#00D1D0;border-radius:50%;"></td>
+                <td style="width:6px;height:6px;background:#D6E8F5;border-radius:50%;"></td>
+              </tr>
+            </table>
+            <img src="https://res.cloudinary.com/dw8uncooz/image/upload/v1778205518/5_ccvpol.png"
+                 width="80" alt="" class="wm-light" style="display:block;border:0;opacity:0.10;margin-left:auto;">
+            <img src="https://res.cloudinary.com/dw8uncooz/image/upload/v1778205518/4_mcarix.png"
+                 width="80" alt="" class="wm-dark" style="display:none;border:0;opacity:0.18;margin-left:auto;">
+          </td>
+        </tr></table>
+      </td>
+    </tr></table>
+  </td></tr>
+  <tr><td style="padding-top:4px;padding-bottom:4px;">
+    <table cellpadding="0" cellspacing="0" border="0" width="100%"><tr>
+      <td width="58%" height="2" bgcolor="#014FAE"></td>
+      <td width="25%" height="2" bgcolor="#2E86C1"></td>
+      <td width="17%" height="2" bgcolor="#00D1D0"></td>
+    </tr></table>
+  </td></tr>
+  <tr><td>
+    <table cellpadding="0" cellspacing="0" border="0" width="100%"><tr>
+      <td align="left" style="vertical-align:middle;font-size:9px;color:#8B8B8B;font-style:italic;line-height:11px;" class="fs">
+        &ldquo;Transformando empresas a trav&eacute;s de la tecnolog&iacute;a.&rdquo;
+      </td>
+      <td align="right" style="vertical-align:middle;">
+        <table cellpadding="0" cellspacing="0" border="0"><tr>
+          <td style="padding-left:5px;"><a href="https://www.linkedin.com/company/altecbol/"><img src="https://res.cloudinary.com/dw8uncooz/image/upload/v1778211602/10_n61spd.png" width="16" height="16" style="display:block;border:0;"></a></td>
+          <td style="padding-left:5px;"><a href="https://www.facebook.com/people/Altecbol/61581125392128/"><img src="https://res.cloudinary.com/dw8uncooz/image/upload/v1778211602/9_ld0krx.png" width="16" height="16" style="display:block;border:0;"></a></td>
+          <td style="padding-left:5px;"><a href="https://www.instagram.com/altecbol.oficial/"><img src="https://res.cloudinary.com/dw8uncooz/image/upload/v1778211602/11_ukxbe8.png" width="16" height="16" style="display:block;border:0;"></a></td>
+        </tr></table>
+      </td>
+    </tr></table>
+  </td></tr>
+  <tr><td style="padding-top:4px;">
+    <table cellpadding="0" cellspacing="0" border="0" width="100%"><tr>
+      <td width="52%" height="3" bgcolor="#014FAE"></td>
+      <td width="20%" height="3" bgcolor="#2E86C1"></td>
+      <td width="28%" height="3" bgcolor="#00D1D0"></td>
+    </tr></table>
+  </td></tr>
+</table>`;
+}
+
+function generar() {
+  const ing    = document.getElementById('chk-ing').checked;
+  const nombre = (ing ? 'Ing. ' : '') + (document.getElementById('f-nombre').value.trim() || 'Nombre Apellido');
+  const cargo  = document.getElementById('f-cargo').value.trim()  || 'Cargo';
+  const email  = document.getElementById('f-email').value.trim()  || 'correo@altecbol.com.bo';
+  const tel    = document.getElementById('f-tel').value.trim()    || '+591 XXXXXXXX';
+  const waNum  = tel.replace(/[\s+\-()]/g, '');
+
+  const html = buildFirma(nombre, cargo, email, tel, waNum);
+
+  // textarea HTML
+  document.getElementById('html-output').value = html;
+
+  // vista previa seleccionable (div)
+  document.getElementById('preview-area').innerHTML = html;
+}
+
+function copiarPreview() {
+  const area = document.getElementById('preview-area');
+  const sel  = window.getSelection();
+  const range = document.createRange();
+  range.selectNodeContents(area);
+  sel.removeAllRanges();
+  sel.addRange(range);
+
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch(e) {}
+
+  sel.removeAllRanges();
+
+  const btn = document.getElementById('btn-copy-preview');
+  btn.textContent = ok ? '✅ ¡Firma copiada!' : '⚠ Selecciona y copia manualmente';
+  btn.classList.add('copied');
+  setTimeout(() => {
+    btn.textContent = '📌 Copiar firma (para correo)';
+    btn.classList.remove('copied');
+  }, 2800);
+}
+
+function copiarHTML() {
+  const ta = document.getElementById('html-output');
+  ta.select();
+  document.execCommand('copy');
+  const btn = document.getElementById('btn-copy-html');
+  btn.textContent = '✅ ¡HTML copiado!';
+  btn.classList.add('copied');
+  setTimeout(() => {
+    btn.textContent = '📋 Copiar HTML';
+    btn.classList.remove('copied');
+  }, 2800);
+}
+
+window.onload = generar;
+</script>
+
+</body>
+</html>
